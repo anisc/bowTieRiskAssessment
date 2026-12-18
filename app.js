@@ -2936,8 +2936,6 @@
     bindText(subst, 'substitutionNote');
     const controlLevel = document.getElementById('propControlLevel');
     const dependency = document.getElementById('propDependency');
-    bindSelect(controlLevel, 'controlLevel');
-    bindSelect(dependency, 'dependency');
     const bindSelect = (el, field, coerce) => {
       if (!el) return;
       el.addEventListener('change', (e) => {
@@ -2945,6 +2943,8 @@
         updateSelectedField(field, v, { commit: true });
       });
     };
+    bindSelect(controlLevel, 'controlLevel');
+    bindSelect(dependency, 'dependency');
 
     if (btnValidate) {
       btnValidate.addEventListener('click', () => {
