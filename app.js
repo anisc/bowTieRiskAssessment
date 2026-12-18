@@ -209,13 +209,107 @@
     return s;
   }
 
+  function makeExampleDiagram(groupId, hazard, topEventName, topEventDesc, threats, consequences) {
+    return {
+      id: uid('dia'),
+      version: 3,
+      groupId: groupId || null,
+      name: topEventName,
+      layoutOverrides: {},
+      hazard: markPrevalidated('hazard', {
+        id: uid('haz'),
+        name: hazard.name,
+        description: hazard.description || '',
+        eliminationNote: hazard.eliminationNote || '',
+        substitutionNote: hazard.substitutionNote || ''
+      }),
+      topEvent: markPrevalidated('topEvent', {
+        id: uid('te'),
+        name: topEventName,
+        description: topEventDesc || ''
+      }),
+      threats: (threats || []).map(t => markPrevalidated('threat', {
+        id: uid('thr'),
+        name: typeof t === 'string' ? t : t.name,
+        description: (typeof t === 'string' ? '' : (t.description || '')),
+        likelihood: (typeof t === 'string' ? 3 : (t.likelihood || 3)),
+        barriers: []
+      })),
+      consequences: (consequences || []).map(c => markPrevalidated('consequence', {
+        id: uid('con'),
+        name: typeof c === 'string' ? c : c.name,
+        description: (typeof c === 'string' ? '' : (c.description || '')),
+        severity: (typeof c === 'string' ? 3 : (c.severity || 3)),
+        riskCategory: (typeof c === 'string' ? 'Safety' : (c.riskCategory || 'Safety')),
+        barriers: []
+      }))
+    };
+  }
+
+  function buildExampleGroups() {
+    const groups = [];
+    const diagrams = [];
+
+    function addGroup(name, hazard, topEvents) {
+      const g = normalizeHazardGroup({
+        id: uid('grp'),
+        name,
+        hazard: { name: hazard.name, description: hazard.description || '', eliminationNote: hazard.eliminationNote || '', substitutionNote: hazard.substitutionNote || '' }
+      });
+      groups.push(g);
+      for (const te of topEvents) {
+        diagrams.push(makeExampleDiagram(g.id, g.hazard, te.topEvent, te.topEventDesc || '', te.threats || [], te.consequences || []));
+      }
+    }
+
+    addGroup('Vehicle operation on the ramp', {
+      name: 'Vehicle operation on the ramp',
+      description: 'Operating vehicles and ground service equipment on the airport ramp/apron near aircraft, people, and controlled areas.'
+    }, [
+      { topEvent: 'Loss of control of the vehicle', threats: ['Brake failure', 'Icy surface', 'Driver fatigue'], consequences: ['Collision', 'Injury'] },
+      { topEvent: 'Vehicle strikes aircraft', threats: ['Poor visibility', 'Misjudged clearance', 'Distraction'], consequences: ['Aircraft damage', 'Delay'] },
+      { topEvent: 'Vehicle strikes person', threats: ['Pedestrian in vehicle path', 'Blind spot', 'Unmarked walkway'], consequences: ['Injury', 'Fatality'] },
+      { topEvent: 'Vehicle enters runway or taxiway without clearance', threats: ['Miscommunication', 'Unclear markings', 'Unfamiliar driver'], consequences: ['Runway collision', 'Operational disruption'] }
+    ]);
+
+    addGroup('Lithium battery', {
+      name: 'Lithium battery handling and transport',
+      description: 'Handling, storage, charging, or transport of lithium batteries and battery-powered devices.'
+    }, [
+      { topEvent: 'Thermal runaway', threats: ['Damaged cell', 'Overcharging', 'Short circuit'], consequences: ['Fire', 'Smoke'] },
+      { topEvent: 'Electrolyte leak', threats: ['Crushed battery', 'Manufacturing defect'], consequences: ['Chemical exposure', 'Contamination'] },
+      { topEvent: 'Undeclared shipment', threats: ['Passenger does not declare', 'Mislabelled cargo'], consequences: ['Regulatory breach', 'Unmanaged fire risk'] }
+    ]);
+
+    addGroup('Aircraft operations', {
+      name: 'Aircraft operations',
+      description: 'Aircraft operation in flight and on the ground, including approach, landing, taxi, and departure.'
+    }, [
+      { topEvent: 'Loss of control in flight', threats: ['Stall', 'Icing', 'Pilot incapacitation'], consequences: ['Crash', 'Fatality'] },
+      { topEvent: 'Runway excursion', threats: ['Wet runway', 'Unstable approach', 'Brake failure'], consequences: ['Aircraft damage', 'Injury'] },
+      { topEvent: 'Runway incursion', threats: ['Miscommunication', 'Wrong turn', 'Vehicle on runway'], consequences: ['Runway collision'] },
+      { topEvent: 'Fuel starvation', threats: ['Miscalculation', 'Fuel leak'], consequences: ['Engine failure', 'Forced landing'] }
+    ]);
+
+    addGroup('Working at height', {
+      name: 'Working at height',
+      description: 'Work performed at height where a person or object could fall and cause harm.'
+    }, [
+      { topEvent: 'Fall from height', threats: ['Missing guardrail', 'Slippery surface', 'Unsecured ladder'], consequences: ['Fracture', 'Fatality'] },
+      { topEvent: 'Dropped object', threats: ['Unsecured tool', 'No toe board'], consequences: ['Injury to person below', 'Equipment damage'] }
+    ]);
+
+    return { groups, diagrams };
+  }
+
   function defaultProject() {
     const d = defaultDiagram();
+    const ex = buildExampleGroups();
     return {
       version: 3,
       name: 'Bowtie Project',
-      hazardGroups: [],
-      diagrams: [d],
+      hazardGroups: ex.groups,
+      diagrams: [d, ...ex.diagrams],
       activeDiagramId: d.id
     };
   }
