@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BowTie Risk Assessment</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="app">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+            <path d="M3 6l7 6-7 6V6Z" fill="#1f6feb"/>
+            <path d="M21 6l-7 6 7 6V6Z" fill="#d04a3a"/>
+            <circle cx="12" cy="12" r="2.5" fill="#f2a43b"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">BowTie<span class="brand-accent">RA</span></span>
+          <span class="brand-sub">Risk Assessment</span>
+        </div>
+      </div>
+      <div class="project-title-wrap">
+        <label class="project-label" for="diagramSelect">Diagram</label>
+        <select id="diagramSelect" class="diagram-select"></select>
+        <input id="projectName" class="project-name" type="text" value="Driving a car on a busy motorway" spellcheck="false" />
+        <button class="icon-btn" id="btnAddDiagram" title="Add diagram (new hazard + top event)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button class="icon-btn" id="btnAddTopEventSameHazard" title="Add top event under same hazard (grouped bowtie)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="3" width="16" height="5" rx="1.2"/>
+            <path d="M8 8v3M16 8v3M5 14h6M13 14h6M8 11v3M16 11v3"/>
+            <circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnDeleteDiagram" title="Delete current diagram">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+        </button>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" id="btnUndo" title="Undo (Ctrl/Cmd+Z)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+          <span>Undo</span>
+        </button>
+        <button class="btn btn-ghost" id="btnRedo" title="Redo (Ctrl/Cmd+Y)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+          <span>Redo</span>
+        </button>
+        <div class="topbar-divider"></div>
+        <button class="btn btn-ghost" id="btnNew" title="New project">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          <span>New</span>
+        </button>
+        <button class="btn btn-ghost" id="btnLoad" title="Load project (JSON)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+          <span>Open</span>
+        </button>
+        <button class="btn btn-ghost" id="btnSave" title="Save project (JSON)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+          <span>Save</span>
+        </button>
+        <div class="topbar-divider"></div>
+        <button class="btn btn-ghost" id="btnReport" title="Open report view">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>
+          <span>Report</span>
+        </button>
+        <button class="btn btn-ghost" id="btnExportPng" title="Export as PNG">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          <span>Export PNG</span>
+        </button>
+        <button class="btn btn-primary" id="btnExportSvg" title="Export as SVG">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>
+          <span>Export SVG</span>
+        </button>
+      </div>
+      <input type="file" id="fileInput" accept="application/json" style="display:none" />
+    </header>
+
+    <div class="workspace">
+      <!-- Left Palette -->
+      <aside class="palette">
+        <div class="panel-header">
+          <span class="panel-title">Palette</span>
+          <span class="panel-hint">Click to add</span>
+        </div>
+        <div class="palette-section">
+          <div class="guide-inline-note">Domain-neutral method: every element must pass a 5-question test before it is added or renamed. Barriers are rated by Hierarchy of Controls (Elimination→PPE). ISIT is an optional aviation reference.</div>
+          <div class="palette-section-label">Bowtie elements</div>
+          <button class="palette-item" data-add="threat" data-def="threat">
+            <span class="palette-icon pi-threat"></span>
+            <span class="palette-item-text">
+              <span class="palette-item-name">Threat</span>
+              <span class="palette-item-desc">Cause of top event</span>
+            </span>
+          </button>
+          <button class="palette-item" data-add="preventionBarrier" data-def="preventionBarrier">
+            <span class="palette-icon pi-prev"></span>
+            <span class="palette-item-text">
+              <span class="palette-item-name">Prevention barrier</span>
+              <span class="palette-item-desc">Stops a threat</span>
+            </span>
+          </button>
+          <button class="palette-item" data-add="mitigationBarrier" data-def="mitigationBarrier">
+            <span class="palette-icon pi-mit"></span>
+            <span class="palette-item-text">
+              <span class="palette-item-name">Mitigation barrier</span>
+              <span class="palette-item-desc">Reduces consequence</span>
+            </span>
+          </button>
+          <button class="palette-item" data-add="consequence" data-def="consequence">
+            <span class="palette-icon pi-cons"></span>
+            <span class="palette-item-text">
+              <span class="palette-item-name">Consequence</span>
+              <span class="palette-item-desc">Potential outcome</span>
+            </span>
+          </button>
+          <button class="palette-item" data-add="escalationFactor" data-def="escalationFactor">
+            <span class="palette-icon pi-esc"></span>
+            <span class="palette-item-text">
+              <span class="palette-item-name">Escalation factor</span>
+              <span class="palette-item-desc">Weakens a barrier</span>
+            </span>
+          </button>
+          <button class="palette-item" data-add="escalationBarrier" data-def="escalationBarrier">
+            <span class="palette-icon pi-escb"></span>
+            <span class="palette-item-text">
+              <span class="palette-item-name">Escalation barrier</span>
+              <span class="palette-item-desc">Controls escalation</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="palette-divider"></div>
+
+        <div class="palette-section isit-section">
+          <div class="palette-section-label">ISIT taxonomy — search &amp; insert</div>
+          <div class="guide-inline-note">2,751 IATA descriptors. Choose a bowtie role, then complete the 5-question validation gate.</div>
+          <input class="prop-input isit-search" id="isitSearch" type="search" placeholder="Search code, category, descriptor..." aria-label="Search ISIT taxonomy" />
+          <div class="isit-result-meta" id="isitResultMeta"></div>
+          <div class="isit-results" id="isitResults"></div>
+          <button class="btn btn-ghost isit-more" id="isitShowMore" type="button" hidden>Show more</button>
+        </div>
+
+        <div class="palette-divider"></div>
+
+        <div class="palette-section">
+          <div class="palette-section-label">Diagram overview</div>
+          <div class="overview-stats" id="overviewStats">
+            <!-- filled by JS -->
+          </div>
+        </div>
+
+        <div class="palette-divider"></div>
+
+        <div class="palette-section">
+          <div class="palette-section-label">Display / filter</div>
+          <label class="filter-label" for="filterBarrier">Highlight barriers</label>
+          <select class="prop-select filter-select" id="filterBarrier">
+            <option value="all">All barriers</option>
+            <option value="ineffective">Ineffective / missing</option>
+            <option value="partial">Partially effective</option>
+            <option value="effective">Effective</option>
+            <option value="human">Human / procedural</option>
+            <option value="hardware">Hardware / technical</option>
+          </select>
+          <label class="filter-check"><input type="checkbox" id="toggleEscalations" checked /> <span>Show escalation factors</span></label>
+          <label class="filter-check"><input type="checkbox" id="toggleBarrierLabels" checked /> <span>Show barrier labels</span></label>
+        </div>
+
+        <div class="palette-footer">
+          <div class="palette-tip">
+            <strong>Tip:</strong> Select an element on the diagram, then use the palette to add a barrier or escalation factor to it.
+          </div>
+        </div>
+      </aside>
+
+      <!-- Canvas -->
+      <main class="canvas-wrap">
+        <div class="canvas-toolbar">
+          <div class="canvas-toolbar-left">
+            <span class="canvas-breadcrumb">
+              <span class="crumb-muted">Hazard</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+              <span class="crumb-muted">Top Event</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+              <span id="crumbName" class="crumb-active">Diagram</span>
+            </span>
+          </div>
+          <div class="canvas-toolbar-right">
+            <div class="view-switch" aria-label="Visualization">
+              <button class="view-switch-btn active" id="btnViewBowtie" data-view="bowtie">Bowtie</button>
+              <button class="view-switch-btn" id="btnViewOutline" data-view="outline">Outline</button>
+            </div>
+            <div class="topbar-divider"></div>
+            <button class="icon-btn" id="btnZoomOut" title="Zoom out">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35M8 11h6"/></svg>
+            </button>
+            <span class="zoom-label" id="zoomLabel">100%</span>
+            <button class="icon-btn" id="btnZoomIn" title="Zoom in">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg>
+            </button>
+            <button class="icon-btn" id="btnZoomFit" title="Fit to screen">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+            </button>
+            <button class="icon-btn" id="btnResetLayout" title="Reset node positions">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="group-map" id="groupMap" style="display:none;"></div>
+        <div class="canvas-viewport" id="canvasViewport">
+          <div class="diagram" id="diagram">
+            <!-- rendered by JS -->
+          </div>
+          <div class="outline-view" id="outlineView" style="display:none;"></div>
+        </div>
+        <div class="canvas-legend">
+          <span class="legend-item" data-def="threat"><span class="legend-dot" style="background:#3b82c4"></span>Threat</span>
+          <span class="legend-item" data-def="preventionBarrier"><span class="legend-dot" style="background:#7a8a99"></span>Prevention barrier</span>
+          <span class="legend-item" data-def="topEvent"><span class="legend-dot" style="background:#f2a43b"></span>Top event</span>
+          <span class="legend-item" data-def="mitigationBarrier"><span class="legend-dot" style="background:#7a8a99"></span>Mitigation barrier</span>
+          <span class="legend-item" data-def="consequence"><span class="legend-dot" style="background:#d35f52"></span>Consequence</span>
+          <span class="legend-item" data-def="escalationFactor"><span class="legend-dot" style="background:#e6b85c"></span>Escalation factor</span>
+        </div>
+      </main>
+
+      <!-- Right Properties Panel -->
+      <aside class="properties">
+        <div class="panel-header panel-header-tabs">
+          <div class="panel-tabs">
+            <button class="panel-tab active" data-prop-tab="properties">Properties</button>
+            <button class="panel-tab" data-prop-tab="risk">Risk / LOPA</button>
+          </div>
+          <span class="panel-hint" id="propTypeBadge">None</span>
+        </div>
+        <div class="properties-body" id="propertiesBody">
+          <div class="empty-props">
+            <div class="empty-props-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+            </div>
+            <p class="empty-props-title">No selection</p>
+            <p class="empty-props-text">Select an element on the diagram to view and edit its properties.</p>
+          </div>
+        </div>
+        <div class="properties-footer" id="propertiesFooter" style="display:none;">
+          <button class="btn btn-danger" id="btnDeleteSelected">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span>Delete element</span>
+          </button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Report Modal -->
+  <div id="reportModal" class="modal" aria-hidden="true">
+    <div class="modal-backdrop" id="reportBackdrop"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="reportTitle" class="modal-title">Bowtie Report</h2>
+          <p class="modal-subtitle" id="reportSubtitle">Summary of the current diagram</p>
+        </div>
+        <div class="modal-header-actions">
+          <button class="btn btn-ghost" id="btnPrintReport">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
+            <span>Print</span>
+          </button>
+          <button class="btn btn-ghost" id="btnCloseReport">Close</button>
+        </div>
+      </div>
+      <div class="modal-body" id="reportBody">
+        <!-- filled by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Build Guide Modal -->
+  <div id="guideModal" class="modal" aria-hidden="true">
+    <div class="modal-backdrop" id="guideBackdrop"></div>
+    <div class="modal-panel guide-panel" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="guideTitle" class="modal-title">Hazard, Top Event or Threat?</h2>
+          <p class="modal-subtitle">A simple set of questions to help you build the left side of a bowtie correctly.</p>
+        </div>
+        <button class="btn btn-ghost" id="btnCloseGuide">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="guide-intro">
+          <strong>Rule of thumb:</strong> the <em>hazard</em> is what your operation normally deals with. The <em>threat</em> is a specific condition or failure that can make you lose control of that hazard.
+        </div>
+
+        <div class="guide-steps">
+          <div class="guide-step">
+            <div class="guide-step-num">1</div>
+            <div class="guide-step-content">
+              <h3>“Is this a normal part of our business/activity?”</h3>
+              <p><strong>Yes →</strong> it is the <strong>Hazard</strong>. You wouldn’t eliminate it unless you shut down the whole operation.</p>
+              <div class="guide-examples">
+                <span>Driving on a highway</span>
+                <span>Carrying passengers</span>
+                <span>Storing fuel</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="guide-step">
+            <div class="guide-step-num">2</div>
+            <div class="guide-step-content">
+              <h3>“Did anything bad actually happen yet, or did we just lose control?”</h3>
+              <p><strong>Just lost control →</strong> it is the <strong>Top Event</strong>. There is no crash yet — you can still recover.</p>
+              <div class="guide-examples">
+                <span>Skidding on the highway</span>
+                <span>Loss of separation</span>
+                <span>Runway incursion</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="guide-step">
+            <div class="guide-step-num">3</div>
+            <div class="guide-step-content">
+              <h3>“Is this a specific condition or failure that forces us to lose control?”</h3>
+              <p><strong>Yes →</strong> it is a <strong>Threat / Cause</strong>.</p>
+              <div class="guide-examples">
+                <span>Icy road</span>
+                <span>Blown tire</span>
+                <span>Distracted driver</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-quick">
+          <h3>Quick example: highway driving</h3>
+          <div class="guide-flow">
+            <div class="guide-flow-card hz">
+              <div class="guide-flow-label">HAZARD</div>
+              <strong>Driving on a highway</strong>
+              <span>Normal activity</span>
+            </div>
+            <div class="guide-arrow">→</div>
+            <div class="guide-flow-card thr">
+              <div class="guide-flow-label">THREAT / CAUSE</div>
+              <strong>Icy road</strong>
+              <span>Specific condition</span>
+            </div>
+            <div class="guide-arrow">→</div>
+            <div class="guide-flow-card te">
+              <div class="guide-flow-label">TOP EVENT</div>
+              <strong>Skidding / loss of control</strong>
+              <span>No crash yet</span>
+            </div>
+          </div>
+          <p class="field-hint">A barrier would sit between the icy road and the loss of control, e.g. speed management, winter tyres, ABS/ESC.</p>
+        </div>
+
+        <div class="guide-classifier">
+          <h3>Try it: classify your idea</h3>
+          <div class="guide-classifier-grid">
+            <div>
+              <label class="prop-label" for="guideInput">Your phrase</label>
+              <input class="prop-input" id="guideInput" type="text" placeholder="e.g. lithium battery in baggage" />
+              <button class="btn btn-primary guide-classify-btn" id="btnClassify">Classify</button>
+            </div>
+            <div class="guide-answer" id="guideAnswer">
+              <p class="empty-props-text">Enter a phrase and click Classify to get a guided suggestion.</p>
+            </div>
+          </div>
+          <div class="guide-decision-tree">
+            <h3>Still unsure? Use the decision tree</h3>
+            <div class="guide-decision-grid">
+              <div class="guide-q">
+                <label for="guideQ1">1. Is it a normal part of the activity?</label>
+                <select class="prop-select" id="guideQ1">
+                  <option value="">Select…</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </div>
+              <div class="guide-q">
+                <label for="guideQ2">2. Did we just lose control, with no final outcome yet?</label>
+                <select class="prop-select" id="guideQ2">
+                  <option value="">Select…</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </div>
+              <div class="guide-q">
+                <label for="guideQ3">3. Is it a specific condition/failure driving toward loss of control?</label>
+                <select class="prop-select" id="guideQ3">
+                  <option value="">Select…</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </div>
+              <button class="btn btn-primary guide-decision-btn" id="btnGuideDecision">Decide</button>
+            </div>
+            <p class="field-hint">For “lithium battery in baggage”: usually the <strong>hazard</strong> is carrying batteries as part of air transport; a <strong>damaged battery</strong> is a threat; <strong>thermal runaway / fire</strong> is the top event.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Element Validation Gate Dialog -->
+  <dialog id="validationDialog" class="val-dialog" aria-labelledby="valDialogTitle" closedby="closerequest">
+    <form id="valForm" class="val-form" method="dialog" novalidate>
+      <div class="val-dialog-header">
+        <div>
+          <span class="val-kind-pill" id="valKindPill">Element</span>
+          <h1 id="valDialogTitle" class="val-dialog-title">Validate Element</h1>
+          <p id="valDialogSubtitle" class="val-dialog-subtitle">Answer all 5 validation questions to confirm this element belongs here.</p>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btnCloseValDialog" aria-label="Close validation dialog">Close</button>
+      </div>
+
+      <div class="val-dialog-body">
+        <div id="valScopeBanner" class="val-scope-banner" hidden></div>
+        <div id="valStepBanner" class="val-step-banner" hidden></div>
+        <div id="valErrorSummary" class="val-error-summary" role="alert" hidden></div>
+
+        <div id="valTargetWrap" class="val-field" hidden>
+          <label class="prop-label" for="valTarget" id="valTargetLabel">Attach to</label>
+          <select class="prop-select" id="valTarget" name="valTarget"></select>
+        </div>
+
+        <div class="val-field">
+          <label class="prop-label" for="valName">Element name <span aria-hidden="true">*</span></label>
+          <span id="valNameHint" class="val-hint">Use a clear, specific phrase. Blank, generic, or placeholder text is blocked.</span>
+          <input class="prop-input" id="valName" name="valName" type="text" required minlength="3" autofocus aria-describedby="valNameHint" data-error="valNameError" />
+          <div id="valNameError" class="val-error-msg" hidden></div>
+          <div id="valPhraseFeedback" class="val-phrase-feedback" hidden></div>
+        </div>
+
+        <div class="val-field">
+          <label class="prop-label" for="valDesc">Description (optional)</label>
+          <textarea class="prop-textarea val-desc-input" id="valDesc" name="valDesc" placeholder="Add context, mechanism, or scope..."></textarea>
+        </div>
+
+        <div class="val-questions-header">
+          <span class="val-questions-title">Validation checklist (all 5 required)</span>
+          <span class="val-score-pill" id="valScorePill">0 / 5 passed</span>
+        </div>
+
+        <div id="valQuestionsWrap" class="val-questions-wrap"></div>
+
+        <div id="valScoreBar" class="val-score-bar" aria-live="polite"></div>
+
+        <div id="valRoleSwitch" class="val-role-switch" hidden></div>
+      </div>
+
+      <div class="val-dialog-footer">
+        <button type="button" class="btn btn-ghost" id="btnBackValDialog" hidden>Back</button>
+        <div class="val-footer-spacer"></div>
+        <button type="button" class="btn btn-ghost" id="btnCancelValDialog">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="btnSubmitValDialog">Validate &amp; Add</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="tooltip" class="tooltip" aria-hidden="true"></div>
+  <div id="toast" class="toast" aria-live="polite"></div>
+  <script src="isit-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
