@@ -291,26 +291,18 @@
       { topEvent: 'Fuel starvation', threats: ['Miscalculation', 'Fuel leak'], consequences: ['Engine failure', 'Forced landing'] }
     ]);
 
-    addGroup('Working at height', {
-      name: 'Working at height',
-      description: 'Work performed at height where a person or object could fall and cause harm.'
-    }, [
-      { topEvent: 'Fall from height', threats: ['Missing guardrail', 'Slippery surface', 'Unsecured ladder'], consequences: ['Fracture', 'Fatality'] },
-      { topEvent: 'Dropped object', threats: ['Unsecured tool', 'No toe board'], consequences: ['Injury to person below', 'Equipment damage'] }
-    ]);
-
     return { groups, diagrams };
   }
 
   function defaultProject() {
-    const d = defaultDiagram();
     const ex = buildExampleGroups();
+    const first = ex.diagrams[0];
     return {
       version: 3,
-      name: 'Bowtie Project',
+      name: 'Airline Bowtie Project',
       hazardGroups: ex.groups,
-      diagrams: [d, ...ex.diagrams],
-      activeDiagramId: d.id
+      diagrams: ex.diagrams,
+      activeDiagramId: first ? first.id : null
     };
   }
 
