@@ -2330,3 +2330,25 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .group-map-graph { overflow-x:auto; overflow-y:hidden; }
 .group-map-graph .gm-te-node:not(.active):hover rect { fill:#fffaf0; stroke:#f2a43b; }
 .group-map-graph .gm-te-node:not(.active):hover text { fill:#7a4a00; }
+
+/* Risk register view */
+.register-view { padding: 18px; overflow: auto; height: 100%; background: #f8fafc; }
+.rr-wrap { max-width: 1600px; margin: 0 auto; }
+.rr-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:14px; }
+.rr-title { font-size:20px; font-weight:700; color:#0f172a; }
+.rr-sub { font-size:12px; color:#64748b; margin-top:4px; }
+.rr-kpis { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+.rr-kpi { background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:10px 14px; min-width:120px; }
+.rr-kpi-value { font-size:20px; font-weight:700; color:#0f172a; line-height:1.1; }
+.rr-kpi-label { font-size:10px; color:#64748b; margin-top:4px; text-transform:uppercase; letter-spacing:.03em; }
+.rr-table-wrap { background:#fff; border:1px solid #e2e8f0; border-radius:10px; overflow:auto; }
+.rr-table { width:100%; border-collapse:collapse; font-size:12px; min-width:1100px; }
+.rr-table th, .rr-table td { padding:9px 10px; border-bottom:1px solid #edf2f7; text-align:left; vertical-align:top; }
+.rr-table th { background:#f8fafc; color:#475569; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; position:sticky; top:0; z-index:1; }
+.rr-table tbody tr:hover { background:#f8fbff; }
+.rr-current { background:#f0f7ff; }
+.rr-num { text-align:center; font-weight:600; color:#334155; }
+.rr-hazard { font-weight:600; color:#334155; font-size:11px; }
+.rr-link { background:none; border:none; padding:0; margin:0; color:#1d4ed8; cursor:pointer; font:inherit; text-align:left; text-decoration:underline; text-decoration-color:#bfdbfe; }
+.rr-link:hover { color:#1e40af; text-decoration-color:#1e40af; }
+.rr-barriers { color:#475569; font-size:11px; }

@@ -1897,6 +1897,7 @@
     renderGroupMap();
     renderDiagram();
     renderOutline();
+    renderRiskRegister();
     applyViewMode();
     renderProperties();
     renderOverview();
@@ -1919,18 +1920,25 @@
   function applyViewMode() {
     const bowtie = document.getElementById('diagram');
     const outline = document.getElementById('outlineView');
+    const register = document.getElementById('registerView');
     const isOutline = viewMode === 'outline';
-    if (bowtie) bowtie.style.display = isOutline ? 'none' : '';
+    const isRegister = viewMode === 'register';
+    const isBowtie = !isOutline && !isRegister;
+    if (bowtie) bowtie.style.display = isBowtie ? '' : 'none';
     if (outline) outline.style.display = isOutline ? 'block' : 'none';
-    document.getElementById('btnViewBowtie')?.classList.toggle('active', !isOutline);
+    if (register) register.style.display = isRegister ? 'block' : 'none';
+    document.getElementById('btnViewBowtie')?.classList.toggle('active', isBowtie);
     document.getElementById('btnViewOutline')?.classList.toggle('active', isOutline);
+    document.getElementById('btnViewRegister')?.classList.toggle('active', isRegister);
     const viewport = document.getElementById('canvasViewport');
-    if (viewport) viewport.classList.toggle('outline-mode', isOutline);
-    document.querySelector('.canvas-legend')?.style && (document.querySelector('.canvas-legend').style.display = isOutline ? 'none' : '');
-    ['btnZoomOut','btnZoomIn','btnZoomFit','zoomLabel'].forEach(id => {
+    if (viewport) viewport.classList.toggle('outline-mode', isOutline || isRegister);
+    document.querySelector('.canvas-legend')?.style && (document.querySelector('.canvas-legend').style.display = isBowtie ? '' : 'none');
+    ['btnZoomOut','btnZoomIn','btnZoomFit','zoomLabel','btnResetLayout'].forEach(id => {
       const n = document.getElementById(id);
-      if (n) n.style.display = isOutline ? 'none' : '';
+      if (n) n.style.display = isBowtie ? '' : 'none';
     });
+    const gm = document.getElementById('groupMap');
+    if (gm && isRegister) { gm.className = 'group-map'; gm.style.display = 'none'; }
   }
 
   function renderDiagramSelector() {
@@ -3340,6 +3348,149 @@
     m.setAttribute('aria-hidden', 'true');
   }
 
+  function renderRiskRegister() {
+    const el = document.getElementById('registerView');
+    if (!el) return;
+
+    const groups = project.hazardGroups || [];
+    const grouped = new Map();
+    const ungrouped = [];
+    for (const d of (project.diagrams || [])) {
+      if (d.groupId && getHazardGroup(d.groupId)) {
+        if (!grouped.has(d.groupId)) grouped.set(d.groupId, []);
+        grouped.get(d.groupId).push(d);
+      } else {
+        ungrouped.push(d);
+      }
+    }
+
+    const rows = [];
+    const addDiagramRows = (d, hazardLabel, groupId) => {
+      const hz = d.hazard?.name || hazardLabel || 'Hazard';
+      const te = d.topEvent?.name || d.name || 'Top event';
+      const threats = d.threats || [];
+      const consequences = d.consequences || [];
+      if (threats.length === 0 && consequences.length === 0) {
+        rows.push({ groupId, hazard: hz, diagramId: d.id, topEvent: te, threat: '—', consequence: '—', s: null, p: null, score: null, level: null, tolerability: '', prevention: [], mitigation: [], weak: false, empty: true });
+        return;
+      }
+      const cons = consequences.length ? consequences : [null];
+      const thrs = threats.length ? threats : [null];
+      for (const t of thrs) {
+        for (const c of cons) {
+          const s = c ? clamp(Number(c.severity)||3,1,5) : null;
+          const p = t ? clamp(Number(t.likelihood)||3,1,5) : null;
+          const risk = (s != null && p != null) ? armsRiskForThreatConsequence(p, s) : null;
+          const tol = risk ? (TOLERABILITY[risk.level] || {}) : null;
+          const prev = t ? (t.barriers||[]) : [];
+          const mit = c ? (c.barriers||[]) : [];
+          const weakPrev = t ? barrierCoverageWeakness(t.barriers).weak : false;
+          const weakMit = c ? barrierCoverageWeakness(c.barriers).weak : false;
+          rows.push({
+            groupId,
+            hazard: hz,
+            diagramId: d.id,
+            topEvent: te,
+            threat: t ? t.name : '—',
+            threatId: t ? t.id : null,
+            consequence: c ? c.name : '—',
+            consequenceId: c ? c.id : null,
+            s, p,
+            score: risk ? risk.score : null,
+            level: risk ? risk.level : null,
+            tolerability: tol ? (tol.tolerability || '') : '',
+            action: tol ? (tol.output || '') : '',
+            prevention: prev,
+            mitigation: mit,
+            weak: weakPrev || weakMit
+          });
+        }
+      }
+    };
+
+    for (const g of groups) {
+      const ds = grouped.get(g.id) || [];
+      for (const d of ds) addDiagramRows(d, g.hazard?.name || g.name, g.id);
+    }
+    for (const d of ungrouped) addDiagramRows(d, d.hazard?.name || 'Ungrouped', null);
+
+    const total = rows.length;
+    const high = rows.filter(r => r.level === 'High' || r.level === 'Very high' || r.level === 'Very High').length;
+    const weak = rows.filter(r => r.weak).length;
+    const open = rows.filter(r => (r.prevention||[]).some(b => b.status === 'Missing' || b.status === 'Planned') || (r.mitigation||[]).some(b => b.status === 'Missing' || b.status === 'Planned')).length;
+
+    const levelPill = (level) => {
+      if (!level) return '<span class="field-hint">—</span>';
+      const cls = level === 'Low' ? 'pill-green' : level === 'Medium' ? 'pill-amber' : 'pill-red';
+      return `<span class="pill ${cls}">${esc(level)}</span>`;
+    };
+
+    const barrierSummary = (list) => {
+      if (!list || list.length === 0) return '<span class="pill pill-red">None</span>';
+      return `<span class="rr-barriers" title="${escAttr(list.map(b=>b.name).join(', '))}">${list.length} barrier${list.length===1?'':'s'}</span>`;
+    };
+
+    const bodyRows = rows.map((r) => {
+      const isCurrent = r.diagramId === state.id;
+      const riskCell = (r.score != null) ? `<strong>${r.score}</strong> ${levelPill(r.level)}` : '<span class="field-hint">—</span>';
+      return `<tr class="${isCurrent ? 'rr-current' : ''}">
+        <td><div class="rr-hazard">${esc(r.hazard)}</div></td>
+        <td><button type="button" class="rr-link" data-rr-diagram="${escAttr(r.diagramId)}" data-rr-kind="${r.threatId ? 'threat' : 'topEvent'}" data-rr-id="${escAttr(r.threatId || '')}">${esc(r.topEvent)}</button></td>
+        <td>${r.threatId ? `<button type="button" class="rr-link" data-rr-diagram="${escAttr(r.diagramId)}" data-rr-kind="threat" data-rr-id="${escAttr(r.threatId)}">${esc(r.threat)}</button>` : esc(r.threat)}</td>
+        <td>${r.consequenceId ? `<button type="button" class="rr-link" data-rr-diagram="${escAttr(r.diagramId)}" data-rr-kind="consequence" data-rr-id="${escAttr(r.consequenceId)}">${esc(r.consequence)}</button>` : esc(r.consequence)}</td>
+        <td class="rr-num">${r.s ?? '—'}</td>
+        <td class="rr-num">${r.p ?? '—'}</td>
+        <td>${riskCell}</td>
+        <td>${esc(r.tolerability || '—')}</td>
+        <td>${barrierSummary(r.prevention)}</td>
+        <td>${barrierSummary(r.mitigation)}</td>
+        <td>${r.weak ? '<span class="pill pill-red">Yes</span>' : '<span class="pill pill-green">No</span>'}</td>
+      </tr>`;
+    }).join('');
+
+    el.innerHTML = `
+      <div class="rr-wrap">
+        <div class="rr-header">
+          <div>
+            <div class="rr-title">Risk Register</div>
+            <div class="rr-sub">Project-wide register of bowtie risk paths (threat × consequence), grouped by shared hazard / top event.</div>
+          </div>
+          <div class="rr-actions">
+            <button type="button" class="btn btn-ghost" id="btnRiskRegisterReport">Open report</button>
+          </div>
+        </div>
+        <div class="rr-kpis">
+          <div class="rr-kpi"><div class="rr-kpi-value">${total}</div><div class="rr-kpi-label">Risk rows</div></div>
+          <div class="rr-kpi"><div class="rr-kpi-value" style="color:${high ? '#b83d2f' : '#216842'}">${high}</div><div class="rr-kpi-label">High / Very high</div></div>
+          <div class="rr-kpi"><div class="rr-kpi-value" style="color:${weak ? '#c2410c' : '#216842'}">${weak}</div><div class="rr-kpi-label">Weak-coverage rows</div></div>
+          <div class="rr-kpi"><div class="rr-kpi-value">${open}</div><div class="rr-kpi-label">Rows with planned/missing barriers</div></div>
+          <div class="rr-kpi"><div class="rr-kpi-value">${(project.diagrams||[]).length}</div><div class="rr-kpi-label">Bowties</div></div>
+        </div>
+        <div class="rr-table-wrap">
+          <table class="rr-table">
+            <thead>
+              <tr>
+                <th>Hazard</th>
+                <th>Top event (bowtie)</th>
+                <th>Threat</th>
+                <th>Consequence</th>
+                <th>S</th>
+                <th>P</th>
+                <th>Risk (ARMS)</th>
+                <th>Tolerability</th>
+                <th>Prevention</th>
+                <th>Mitigation</th>
+                <th>Gap</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${bodyRows || '<tr><td colspan="11" class="field-hint">No risk rows yet. Add threats and consequences to bowties.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
   function renderReport() {
     const body = document.getElementById('reportBody');
     const subtitle = document.getElementById('reportSubtitle');
@@ -3802,6 +3953,25 @@
       if (!btn) return;
       switchDiagram(btn.getAttribute('data-switch-diagram'));
     });
+    document.getElementById('registerView')?.addEventListener('click', (e) => {
+      const reportBtn = e.target.closest('#btnRiskRegisterReport');
+      if (reportBtn) { openReport(); return; }
+      const link = e.target.closest('[data-rr-diagram]');
+      if (!link) return;
+      const diaId = link.getAttribute('data-rr-diagram');
+      const kind = link.getAttribute('data-rr-kind');
+      const id = link.getAttribute('data-rr-id');
+      if (diaId && diaId !== project.activeDiagramId) switchDiagram(diaId);
+      if (kind && id) {
+        viewMode = 'bowtie';
+        applyViewMode();
+        handleNodeClick(kind, id);
+      } else {
+        viewMode = 'bowtie';
+        applyViewMode();
+        render();
+      }
+    });
     document.getElementById('btnAddDiagram').addEventListener('click', addDiagram);
     document.getElementById('btnAddTopEventSameHazard')?.addEventListener('click', addTopEventSameHazard);
     document.getElementById('btnDeleteDiagram').addEventListener('click', deleteCurrentDiagram);
@@ -3851,8 +4021,9 @@
     document.getElementById('toggleBarrierLabels').addEventListener('change', (e) => { showBarrierLabels = e.target.checked; renderDiagram(); });
 
     // View switch
-    document.getElementById('btnViewBowtie')?.addEventListener('click', () => { viewMode = 'bowtie'; applyViewMode(); });
+    document.getElementById('btnViewBowtie')?.addEventListener('click', () => { viewMode = 'bowtie'; applyViewMode(); render(); });
     document.getElementById('btnViewOutline')?.addEventListener('click', () => { viewMode = 'outline'; applyViewMode(); renderOutline(); });
+    document.getElementById('btnViewRegister')?.addEventListener('click', () => { viewMode = 'register'; applyViewMode(); renderRiskRegister(); });
 
     // Outline click (select element)
     document.getElementById('outlineView')?.addEventListener('click', (e) => {
